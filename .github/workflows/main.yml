@@ -19,7 +19,7 @@ jobs:
         with:
           go-version: '1.25'
 
-      - name: Build & Package
+      - name: Build, prepare folder
         run: |
           go mod tidy
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ginApi ./main.go
@@ -27,10 +27,9 @@ jobs:
           mkdir -p "${PKG_DIR}/config"
           cp ginApi "${PKG_DIR}/"
           cp config/config.yaml "${PKG_DIR}/config/"
-          tar -zcvf "${PKG_DIR}.tar.gz" "${PKG_DIR}"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ginApi-linux-amd64
-          path: ginApi-linux-amd64.tar.gz
+          path: ginApi-linux-amd64
