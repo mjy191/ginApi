@@ -1,0 +1,41 @@
+name: Build ginApi
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - '[0-9]+.*'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+
+      - name: Build, prepare package
+        run: |
+          go mod tidy
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ginApi ./main.go
+
+          # 拿到 tag 版本号
+          VERSION=${GITHUB_REF#refs/tags/}
+          PKG_NAME="ginApi-${VERSION}-linux-amd64"
+          mkdir -p "${PKG_NAME}/config"
+          cp ginApi "${PKG_NAME}/"
+          cp config/config.yaml "${PKG_NAME}/config/"
+
+          tar -czf "${PKG_NAME}.tar.gz" "${PKG_NAME}"
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ginApi-*.tar.gz
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
